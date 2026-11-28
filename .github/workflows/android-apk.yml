@@ -8,7 +8,7 @@ on:
       - ".github/workflows/android-apk.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -32,10 +32,18 @@ jobs:
         working-directory: mobile/android
         run: gradle assembleDebug
 
-      - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: ecc-codexdigital-debug-apk
-          path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-          retention-days: 14
+      # Publish as a GitHub Release asset instead of an Actions artifact.
+      # This avoids the repository's exhausted Actions artifact-storage quota.
+      - name: Publish APK as prerelease asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_RUN_NUMBER: ${{ github.run_number }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          APK="mobile/android/app/build/outputs/apk/debug/app-debug.apk"
+          TAG="ecc-mobile-build-${GITHUB_RUN_NUMBER}"
+          gh release create "${TAG}" "${APK}" \
+            --repo "${GITHUB_REPOSITORY}" \
+            --title "ECC CodexDigital Android APK build #${GITHUB_RUN_NUMBER}" \
+            --notes "Automated debug APK build. This is a test build, not a production-signed release." \
+            --prerelease
