@@ -1,24 +1,28 @@
 # ECC CodexDigital Mobile
 
-Android companion app for the ECC CodexDigital developer workspace.
+Android companion app for the CodexDigital-Perú engineering workspace.
 
-## Current milestone
+## Current milestone: 0.3.0
 
-This is the first Android shell:
-- Jetpack Compose UI in Spanish.
-- Project dashboard placeholder.
-- GitHub Actions workflow to build a debug APK.
+- Spanish Jetpack Compose dashboard with CodexDigital-Perú branding.
+- Interactive module overview: GitHub projects, AI Tasks, Review & Security, and Video Studio.
+- Each module displays its implementation status and the next engineering step.
+- GitHub Actions builds a debug APK and publishes it as a GitHub prerelease asset (not an Actions artifact) to avoid the exhausted artifact-storage quota.
 
-It does **not** yet connect to GitHub, call an AI model, execute code, or build other projects. Those capabilities require a secure backend and explicit integrations.
+## Current limitation
 
-## Build
+This milestone is an interactive mobile shell and roadmap. It does **not** yet authenticate with GitHub, call an AI model, execute repository changes, or run video engines. Those integrations must be implemented and tested through a secure backend.
 
-The APK is built by GitHub Actions from `mobile/android`.
+## Build and install
 
 1. Open the repository's Actions tab.
-2. Select **Build ECC CodexDigital Android APK**.
-3. Run the workflow on `main`.
-4. Download the `ecc-codexdigital-debug-apk` artifact from the completed run.
-5. Install the APK on your Android device (allow installation from the browser/files app when prompted).
+2. Select **Build ECC CodexDigital Android APK** and run it on `main` or the feature branch.
+3. Open the resulting GitHub prerelease and download the debug APK asset.
+4. Install it on Android, allowing installation from the browser/files app when prompted.
 
-Never place GitHub personal access tokens, model API keys, or backend secrets inside the APK or repository. Later integrations must use a backend and least-privilege credentials.
+## Security rules for upcoming integrations
+
+- Never embed GitHub tokens, OAuth client secrets, model API keys, or backend private keys in the APK or repository.
+- Use a backend (planned: FastAPI on Render) and least-privilege GitHub App permissions.
+- Review/security must present diffs and findings; require explicit user approval before any write or merge.
+- Keep video engines isolated behind server-side adapters and validate their licenses, dependencies, and resource needs before deployment.
