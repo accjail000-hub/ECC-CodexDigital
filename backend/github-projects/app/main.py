@@ -1,10 +1,13 @@
 import hmac
+import logging
 import os
 from typing import Any
 
 import httpx
 from fastapi import Depends, FastAPI, Header, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
+
+logger = logging.getLogger("uvicorn.error")
 
 APP_ACCESS_KEY = os.getenv("APP_ACCESS_KEY", "")
 GITHUB_TOKEN = os.getenv("GITHUB_TOKEN", "")
@@ -52,26 +55,33 @@ async def list_repositories(
     }
     params = {"per_page": per_page, "page": page, "sort": "updated"}
     async with httpx.AsyncClient(timeout=20.0) as client:
-        response = await client.get(
-            f"{GITHUB_API}/users/{GITHUB_OWNER}/repos",
-            headers=headers,
-            params={**params, "type": "owner"},
-        )
-        if response.status_code == 404:
-            # Accounts may be organizations; use the owner-scoped endpoint.
+        try:
             response = await client.get(
-                f"{GITHUB_API}/orgs/{GITHUB_OWNER}/repos",
+                f"{GITHUB_API}/user/repos",
                 headers=headers,
-                params={**params, "type": "all"},
+                params={**params, "visibility": "all", "affiliation": "owner"},
             )
-        if response.status_code == 401:
-            raise HTTPException(status_code=502, detail="GitHub server token is invalid or expired")
-        if response.status_code == 403:
-            raise HTTPException(status_code=502, detail="GitHub denied access; check token permissions or rate limit")
+        except httpx.RequestError as exc:
+            logger.exception("GitHub repository request failed")
+            raise HTTPException(status_code=502, detail="Cannot connect to GitHub API; check backend network") from exc
+
         if not response.is_success:
-            raise HTTPException(status_code=502, detail="GitHub repository query failed")
+            safe_message = response.text[:500].replace(GITHUB_TOKEN, "[REDACTED]")
+            logger.error("GitHub /user/repos returned HTTP %s: %s", response.status_code, safe_message)
+            if response.status_code == 401:
+                detail = "GitHub token invalid or expired (401). Update GITHUB_TOKEN in Render."
+            elif response.status_code == 403:
+                detail = "GitHub denied the token (403). Check repository access, Metadata read permission, and rate limit."
+            else:
+                detail = f"GitHub repository query failed (HTTP {response.status_code}). Check Render application logs."
+            raise HTTPException(status_code=502, detail=detail)
 
     repos = response.json()
+    if not isinstance(repos, list):
+        logger.error("GitHub /user/repos returned unexpected JSON type: %s", type(repos).__name__)
+        raise HTTPException(status_code=502, detail="GitHub returned an unexpected repository response")
+    repos = [item for item in repos if (item.get("owner") or {}).get("login", "").lower() == GITHUB_OWNER.lower()]
+
     return {
         "owner": GITHUB_OWNER,
         "page": page,
