@@ -7,7 +7,7 @@ FastAPI service with the CodexDigital-Perú browser dashboard and a read-only Gi
 - `GET /` and `GET /dashboard` — responsive Spanish workspace (dashboard, repositories, task planner, review/security status, Creative Studio references, and connection status).
 - `GET /health` — public deployment health check.
 - `GET /api/repos?page=1&per_page=30` — repository list. Requires `Authorization: Bearer <APP_ACCESS_KEY>`.
-- `POST /api/tasks/run` — asks the configured AI provider for a Spanish engineering plan. Requires the same bearer key and provider environment variables; validates bounded input and performs no repository writes.
+- `GET /api/provider/status` — reports whether OpenAI is configured, without returning secrets; requires the backend bearer key.\n- `POST /api/tasks/run` — calls the OpenAI Responses API to generate a Spanish engineering plan. Requires the same bearer key and provider environment variables; validates bounded input and performs no repository writes.
 
 The web dashboard is served by this same FastAPI service, so it uses same-origin requests. It does not store the prototype access key in localStorage or sessionStorage; the key remains in the current page memory and is cleared when the page is closed/refreshed.
 
@@ -32,7 +32,7 @@ Required Render environment variables (never commit real values):
 
 ## Validation
 
-Run `pytest` from this directory. Tests cover health, dashboard routes, and API authentication.
+Run `pytest` from this directory. Tests cover health, dashboard routes, bearer authentication, provider configuration, request validation, and the AI route using a mocked provider response.
 
 ## Security / production readiness
 
