@@ -43,7 +43,7 @@ document.getElementById("runTaskAI").addEventListener("click",async()=>{
  try{
   const res=await fetch("/api/tasks/run",{method:"POST",headers:{Authorization:"Bearer "+key,Accept:"application/json","Content-Type":"application/json"},body:JSON.stringify(payload)});
   const data=await res.json();if(!res.ok)throw Error(data.detail||"HTTP "+res.status);
-  result.textContent="PLAN GENERADO · No se modificó ningún archivo\\n\\n"+data.plan;
+  result.textContent="PLAN GENERADO · No se modificó ningún archivo\n\n"+data.plan;
  }catch(err){result.textContent="No se pudo generar el plan: "+err.message}
 });
 fetch("/health").then(r=>r.json()).then(d=>{document.getElementById("health").textContent="● API en línea";document.getElementById("apiStat").textContent="En línea";document.getElementById("renderStatus").textContent=d.service+" · "+d.status;document.getElementById("renderTag").textContent="Online"}).catch(()=>{document.getElementById("health").textContent="● API no disponible";document.getElementById("apiStat").textContent="Offline";document.getElementById("renderStatus").textContent="No se pudo consultar /health";document.getElementById("renderTag").textContent="Error"});
