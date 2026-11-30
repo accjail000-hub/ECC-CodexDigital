@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: codexdigital-github-projects
+    runtime: python
+    rootDir: backend/github-projects
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: APP_ACCESS_KEY
+        sync: false
+      - key: GITHUB_TOKEN
+        sync: false
+      - key: GITHUB_OWNER
+        value: accjail000-hub
+      - key: CORS_ORIGINS
+        value: https://github.com

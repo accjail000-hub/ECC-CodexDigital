@@ -1,0 +1,102 @@
+import hmac
+import logging
+import os
+from typing import Any
+
+import httpx
+from fastapi import Depends, FastAPI, Header, HTTPException, Query
+from fastapi.middleware.cors import CORSMiddleware
+
+logger = logging.getLogger("uvicorn.error")
+
+APP_ACCESS_KEY = os.getenv("APP_ACCESS_KEY", "")
+GITHUB_TOKEN = os.getenv("GITHUB_TOKEN", "")
+GITHUB_OWNER = os.getenv("GITHUB_OWNER", "accjail000-hub")
+GITHUB_API = "https://api.github.com"
+
+app = FastAPI(title="CodexDigital GitHub Projects API", version="0.1.0")
+
+# Android native requests generally have no browser Origin. Restrict web origins
+# when a web dashboard is added; authentication is enforced independently.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=os.getenv("CORS_ORIGINS", "https://github.com").split(","),
+    allow_credentials=False,
+    allow_methods=["GET"],
+    allow_headers=["Authorization", "Content-Type"],
+)
+
+
+def require_app_key(authorization: str | None = Header(default=None)) -> None:
+    if not APP_ACCESS_KEY:
+        raise HTTPException(status_code=503, detail="Backend access key is not configured")
+    scheme, _, supplied = (authorization or "").partition(" ")
+    if scheme.lower() != "bearer" or not supplied or not hmac.compare_digest(supplied, APP_ACCESS_KEY):
+        raise HTTPException(status_code=401, detail="Unauthorized")
+
+
+@app.get("/health")
+def health() -> dict[str, str]:
+    return {"status": "ok", "service": "codexdigital-github-projects"}
+
+
+@app.get("/api/repos", dependencies=[Depends(require_app_key)])
+async def list_repositories(
+    page: int = Query(default=1, ge=1, le=10),
+    per_page: int = Query(default=30, ge=1, le=100),
+) -> dict[str, Any]:
+    if not GITHUB_TOKEN:
+        raise HTTPException(status_code=503, detail="GitHub token is not configured on the server")
+
+    headers = {
+        "Accept": "application/vnd.github+json",
+        "Authorization": f"Bearer {GITHUB_TOKEN}",
+        "X-GitHub-Api-Version": "2022-11-28",
+    }
+    params = {"per_page": per_page, "page": page, "sort": "updated"}
+    async with httpx.AsyncClient(timeout=20.0) as client:
+        try:
+            response = await client.get(
+                f"{GITHUB_API}/user/repos",
+                headers=headers,
+                params={**params, "visibility": "all", "affiliation": "owner"},
+            )
+        except httpx.RequestError as exc:
+            logger.exception("GitHub repository request failed")
+            raise HTTPException(status_code=502, detail="Cannot connect to GitHub API; check backend network") from exc
+
+        if not response.is_success:
+            safe_message = response.text[:500].replace(GITHUB_TOKEN, "[REDACTED]")
+            logger.error("GitHub /user/repos returned HTTP %s: %s", response.status_code, safe_message)
+            if response.status_code == 401:
+                detail = "GitHub token invalid or expired (401). Update GITHUB_TOKEN in Render."
+            elif response.status_code == 403:
+                detail = "GitHub denied the token (403). Check repository access, Metadata read permission, and rate limit."
+            else:
+                detail = f"GitHub repository query failed (HTTP {response.status_code}). Check Render application logs."
+            raise HTTPException(status_code=502, detail=detail)
+
+    repos = response.json()
+    if not isinstance(repos, list):
+        logger.error("GitHub /user/repos returned unexpected JSON type: %s", type(repos).__name__)
+        raise HTTPException(status_code=502, detail="GitHub returned an unexpected repository response")
+    repos = [item for item in repos if (item.get("owner") or {}).get("login", "").lower() == GITHUB_OWNER.lower()]
+
+    return {
+        "owner": GITHUB_OWNER,
+        "page": page,
+        "per_page": per_page,
+        "repositories": [
+            {
+                "id": item["id"],
+                "name": item["name"],
+                "full_name": item["full_name"],
+                "private": item["private"],
+                "description": item.get("description"),
+                "default_branch": item.get("default_branch"),
+                "updated_at": item.get("updated_at"),
+                "html_url": item["html_url"],
+            }
+            for item in repos
+        ],
+    }
