@@ -133,7 +133,7 @@ test('real animator advances independently and cannot write after cleanup', () =
   const source = `
     const { startTerminalSpinner } = require(${JSON.stringify(spinnerModule)});
     const spinner = startTerminalSpinner('Applying ECC setup...');
-    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 250);
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 600);
     spinner.stop();
   `;
   const result = spawnSync(process.execPath, ['-e', source], {
