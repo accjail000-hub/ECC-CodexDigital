@@ -5,6 +5,7 @@ from typing import Any
 
 import httpx
 from fastapi import Depends, FastAPI, Header, HTTPException, Query
+from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 
 logger = logging.getLogger("uvicorn.error")
@@ -14,7 +15,16 @@ GITHUB_TOKEN = os.getenv("GITHUB_TOKEN", "")
 GITHUB_OWNER = os.getenv("GITHUB_OWNER", "accjail000-hub")
 GITHUB_API = "https://api.github.com"
 
-app = FastAPI(title="CodexDigital GitHub Projects API", version="0.1.0")
+app = FastAPI(title="CodexDigital GitHub Projects API", version="0.5.0")
+
+WEB_INDEX = os.path.join(os.path.dirname(__file__), "static", "index.html")
+
+
+@app.get("/", include_in_schema=False)
+@app.get("/dashboard", include_in_schema=False)
+def dashboard() -> FileResponse:
+    """Serve the CodexDigital workspace web interface."""
+    return FileResponse(WEB_INDEX, media_type="text/html")
 
 # Android native requests generally have no browser Origin. Restrict web origins
 # when a web dashboard is added; authentication is enforced independently.

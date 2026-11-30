@@ -1,32 +1,39 @@
-# CodexDigital GitHub Projects API (Phase 1)
+# CodexDigital GitHub Projects API + Web Workspace
 
-FastAPI service for read-only repository listing from the configured GitHub owner.
-The GitHub credential is stored server-side only.
+FastAPI service with the CodexDigital-Perú browser dashboard and a read-only GitHub repository API.
 
-## Endpoints
+## Web interface
 
+- `GET /` and `GET /dashboard` — responsive Spanish workspace (dashboard, repositories, task planner, review/security status, Creative Studio references, and connection status).
 - `GET /health` — public deployment health check.
-- `GET /api/repos?page=1&per_page=30` — repository list. Requires
-  `Authorization: Bearer <APP_ACCESS_KEY>`.
+- `GET /api/repos?page=1&per_page=30` — repository list. Requires `Authorization: Bearer <APP_ACCESS_KEY>`.
+
+The web dashboard is served by this same FastAPI service, so it uses same-origin requests. It does not store the prototype access key in localStorage or sessionStorage; the key remains in the current page memory and is cleared when the page is closed/refreshed.
 
 ## Deploy to Render
 
-1. Create a **New Web Service** from this repository.
-2. Set Root Directory to `backend/github-projects`.
-3. Runtime: Python; Build: `pip install -r requirements.txt`; Start:
-   `uvicorn app.main:app --host 0.0.0.0 --port $PORT`.
-4. Add environment variables in Render (never commit real values):
-   - `APP_ACCESS_KEY`: long random secret for controlled prototype testing.
-   - `GITHUB_TOKEN`: fine-grained token for `accjail000-hub`, with **Metadata: Read-only**.
-   - `GITHUB_OWNER=accjail000-hub`.
-5. Deploy and test `/health`; then call `/api/repos` with the bearer key.
+Keep the existing Render service connected to `main`; do not create a duplicate service.
 
-## Security / readiness
+- Root Directory: `backend/github-projects`
+- Runtime: Python
+- Build: `pip install -r requirements.txt`
+- Start: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
+- Health check: `/health`
 
-- Never put either secret in Android source, APK resources, GitHub commits, or screenshots.
-- Prefer fine-grained, read-only tokens; never use a broad classic PAT if avoidable.
-- Endpoint is read-only: no commits, pushes, merges, or workflow dispatch.
-- Before distributing the APK, replace the prototype shared bearer key with per-user
-  authentication (GitHub OAuth/device flow plus server-managed sessions). A shared
-  key embedded in a public APK is not secure.
-- Automated tests cover health and auth rejection. Run with `pytest`.
+Required Render environment variables (never commit real values):
+
+- `APP_ACCESS_KEY`: random secret for controlled prototype testing.
+- `GITHUB_TOKEN`: fine-grained read-only token for `accjail000-hub`, Metadata: Read-only.
+- `GITHUB_OWNER=accjail000-hub`
+
+## Validation
+
+Run `pytest` from this directory. Tests cover health, dashboard routes, and API authentication.
+
+## Security / production readiness
+
+- Never embed GitHub tokens, OAuth secrets, model API keys, or backend private keys in the APK or repository.
+- Dashboard task planning is session-only and does not invoke an AI model or alter repositories.
+- Review/security is an interface placeholder until a verified review service is connected; it does not apply changes.
+- The shared bearer key is prototype-only. Before public distribution, implement per-user OAuth/device authorization and server-managed sessions.
+- Creative Studio repository links are references, not hosted model engines. Evaluate licenses, compute and isolation before integrating model execution.
