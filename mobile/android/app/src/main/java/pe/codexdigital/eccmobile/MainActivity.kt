@@ -1,6 +1,8 @@
 package pe.codexdigital.eccmobile
 
 import android.os.Bundle
+import android.content.Intent
+import android.net.Uri
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
@@ -43,13 +45,14 @@ private data class ModuleInfo(val title: String, val description: String, val st
 private data class Repository(val name: String, val privateRepo: Boolean, val description: String?, val url: String)
 private val modules = listOf(
     ModuleInfo("Mis proyectos", "Conexión con GitHub y repositorios autorizados.", "Conector API disponible", Icons.Default.FolderOpen),
-    ModuleInfo("Tareas de IA", "Planificar y analizar tareas de ingeniería.", "Próxima fase: backend de IA", Icons.Default.Hub),
-    ModuleInfo("Revisión y seguridad", "Inspeccionar cambios antes de aprobarlos.", "Flujo de aprobación pendiente", Icons.Default.Security),
-    ModuleInfo("Video Studio", "Preparar el espacio de creación audiovisual.", "Integraciones por evaluar", Icons.Default.Movie)
+    ModuleInfo("Tareas de IA", "Planificar y analizar tareas de ingeniería.", "Planificador web disponible · IA por conectar", Icons.Default.Hub),
+    ModuleInfo("Revisión y seguridad", "Inspeccionar cambios antes de aprobarlos.", "Panel de revisión · aprobación humana", Icons.Default.Security),
+    ModuleInfo("Video Studio", "Preparar el espacio de creación audiovisual.", "Referencias y conectores en evaluación", Icons.Default.Movie)
 )
 
 @Composable
 fun CodexDigitalApp() {
+    val context = androidx.compose.ui.platform.LocalContext.current
     var selected by remember { mutableStateOf<ModuleInfo?>(null) }
     MaterialTheme(colorScheme = CodexColors) {
         Surface(Modifier.fillMaxSize(), color = CodexColors.background) {
@@ -67,9 +70,10 @@ fun CodexDigitalApp() {
                             Text("Tu centro de ingeniería", fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
                             Text("Organiza repositorios, prepara tareas y revisa propuestas de código desde un solo espacio.", color = Color(0xFFD4D9E8))
                             Spacer(Modifier.height(10.dp))
-                            Text("VERSIÓN 0.4.0 · GITHUB CONNECTOR", color = CodexColors.secondary, fontSize = 12.sp)
+                            Text("VERSIÓN 0.5.0 · WEB + GITHUB CONNECTOR", color = CodexColors.secondary, fontSize = 12.sp)
                         }
                     }
+                    Button(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://ecc-codexdigital.onrender.com"))) }, modifier = Modifier.fillMaxWidth()) { Text("Abrir panel web completo ↗") }
                     Text("Módulos", fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     modules.forEach { module ->
                         Card(onClick = { selected = module }, colors = CardDefaults.cardColors(containerColor = CodexColors.surface), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
