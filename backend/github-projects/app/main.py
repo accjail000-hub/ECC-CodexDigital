@@ -10,7 +10,8 @@ from fastapi.middleware.cors import CORSMiddleware
 
 logger = logging.getLogger("uvicorn.error")
 
-APP_ACCESS_KEY = os.getenv("APP_ACCESS_KEY", "")
+# Strip accidental whitespace from Render's secret value (never log the key).
+APP_ACCESS_KEY = os.getenv("APP_ACCESS_KEY", "").strip()
 GITHUB_TOKEN = os.getenv("GITHUB_TOKEN", "")
 GITHUB_OWNER = os.getenv("GITHUB_OWNER", "accjail000-hub")
 GITHUB_API = "https://api.github.com"
@@ -40,9 +41,15 @@ app.add_middleware(
 def require_app_key(authorization: str | None = Header(default=None)) -> None:
     if not APP_ACCESS_KEY:
         raise HTTPException(status_code=503, detail="Backend access key is not configured")
-    scheme, _, supplied = (authorization or "").partition(" ")
+    parts = (authorization or "").strip().split(None, 1)
+    scheme = parts[0] if parts else ""
+    supplied = parts[1].strip() if len(parts) == 2 else ""
     if scheme.lower() != "bearer" or not supplied or not hmac.compare_digest(supplied, APP_ACCESS_KEY):
-        raise HTTPException(status_code=401, detail="Unauthorized")
+        # Explicitly identify the credential expected by this route; never expose either secret.
+        raise HTTPException(
+            status_code=401,
+            detail="APP_ACCESS_KEY incorrecta. Usa la clave de acceso configurada en Render; no el GITHUB_TOKEN.",
+        )
 
 
 @app.get("/health")
