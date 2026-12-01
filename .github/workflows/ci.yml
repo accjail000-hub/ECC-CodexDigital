@@ -392,6 +392,28 @@ jobs:
             --skill pi/core/skills --prompt-template pi/core/commands </dev/null >/dev/null
           node scripts/ci/pi-core-load-test.js
 
+  backend-github-projects:
+    name: Backend GitHub Projects API
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend/github-projects
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Setup Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: backend/github-projects/requirements.txt
+      - name: Install backend dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Compile backend
+        run: python -m compileall -q app
+      - name: Test API and provider integration
+        run: python -m pytest -q tests
+
   python-tests:
     name: Python Lint, Type Check & Test
     runs-on: ubuntu-latest
